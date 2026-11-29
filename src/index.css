@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* Tema ConectaNE (Tailwind v4). Cores extraídas da logo. */
+@theme {
+  --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif;
+
+  --color-cream: #fdfbf5;
+
+  /* Azul-marinho da marca: navegação, títulos, ação principal */
+  --color-primary-50: #eef2f7;
+  --color-primary-100: #dae3ee;
+  --color-primary-500: #2b4c75;
+  --color-primary-600: #16304f;
+  --color-primary-700: #0f2340;
+
+  /* Laranja da marca: chamadas para ação e destaques */
+  --color-accent-50: #fdf1ea;
+  --color-accent-100: #fadfd0;
+  --color-accent-500: #e8703a;
+  --color-accent-600: #bf531c; /* texto branco nesse fundo passa em contraste AA */
+  --color-accent-700: #9e4116;
+
+  /* Amarelo da marca: pontos de atenção (notificações) */
+  --color-highlight: #fda92b;
+}
+
+body {
+  background-color: var(--color-cream);
+  color: var(--color-primary-700);
+}
