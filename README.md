@@ -88,7 +88,7 @@ Projeto construído de forma colaborativa pela equipe **ConectaNE** (ADS — Fac
 * **Carolina Santos** —
 * **Carlos Machado** — [@Devcarlosmachado](https://github.com/Devcarlosmachado)
 * **Juliana Pelozo** — [@JulianaPelozo](https://github.com/JulianaPelozo)
-* **Luiz Felipe Moraes** [@LuizFelipeMoreasSantos](https://github.com/LuizFelipeMoreasSantos)
+* **Luiz Felipe Moraes** — [@LuizFelipeMoreasSantos](https://github.com/LuizFelipeMoreasSantos)
 * **Saulo Lucena** —
 * **Saulo Monteiro** —
 * **Victor Militino** — 
