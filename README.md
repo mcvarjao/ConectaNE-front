@@ -85,13 +85,13 @@ Abra o endereço exibido no terminal (geralmente `http://localhost:5173`).
 Projeto construído de forma colaborativa pela equipe **ConectaNE** (ADS — Faculdade Senac PE):
 
 * **Maria Clara Varjão** — [@mcvarjao](https://github.com/mcvarjao)
-* **Carolina Santos**
-* **Carlos Machado**
-* **Juliana Pelozo**
-* **Luiz Felipe Moraes**
-* **Saulo Lucena**
-* **Saulo Monteiro**
-* **Victor Militino**
+* **Carolina Santos** —
+* **Carlos Machado** — [@Devcarlosmachado](https://github.com/Devcarlosmachado)
+* **Juliana Pelozo** — [@JulianaPelozo](https://github.com/JulianaPelozo)
+* **Luiz Felipe Moraes** [@LuizFelipeMoreasSantos](https://github.com/LuizFelipeMoreasSantos)
+* **Saulo Lucena** —
+* **Saulo Monteiro** —
+* **Victor Militino** — 
 
 ---
 
