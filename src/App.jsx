@@ -1,26 +1,27 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import Layout from "./components/Layout";
 
 // Provedores de Contexto Global
-import { AuthProvider, useAuth } from './context/AuthContext';
-import { PerfilProvider } from './context/PerfilContext';
-import { ConexoesProvider } from './context/ConexoesContext';
-import { MensagensProvider } from './context/MensagensContext';
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import { PerfilProvider } from "./context/PerfilContext";
+import { ConexoesProvider } from "./context/ConexoesContext";
+import { MensagensProvider } from "./context/MensagensContext";
 
 // Páginas Públicas
-import Login from './pages/Login';
-import Register from './pages/Register';
-import ForgotPassword from './pages/ForgotPassword';
+import Login from "./pages/Login";
+import Register from "./pages/Register";
+import ForgotPassword from "./pages/ForgotPassword";
 
 // Páginas Privadas (Navegação Lateral e Topo)
-import Dashboard from './pages/Dashboard';
-import Descobrir from './pages/Descobrir';
-import Compatibilidades from './pages/Compatibilidades';
-import Conexoes from './pages/Conexoes';
-import Mensagens from './pages/Mensagens';
-import MeuPerfil from './pages/MeuPerfil';
-import Notificacoes from './pages/Notificacoes';
-import Configuracoes from './pages/Configuracoes';
-import EmBreve from './pages/EmBreve';
+import Dashboard from "./pages/Dashboard";
+import Descobrir from "./pages/Descobrir";
+import Compatibilidades from "./pages/Compatibilidades";
+import Conexoes from "./pages/Conexoes";
+import Mensagens from "./pages/Mensagens";
+import MeuPerfil from "./pages/MeuPerfil";
+import Notificacoes from "./pages/Notificacoes";
+import Configuracoes from "./pages/Configuracoes";
+import EmBreve from "./pages/EmBreve";
 
 // Componente de proteção de rotas autenticadas (RNF01)
 function ProtectedRoute({ children }) {
@@ -28,7 +29,7 @@ function ProtectedRoute({ children }) {
   if (!currentUser) {
     return <Navigate to="/login" replace />;
   }
-  return children;
+  return <Layout>{children}</Layout>;
 }
 
 export default function App() {

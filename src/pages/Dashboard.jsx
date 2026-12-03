@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+﻿import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Sparkles } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { OPORTUNIDADES_MATCH } from '../constants/data';
+import { gerarCompatibilidades } from '../utils/compatibilidades';
 import { roleConfig } from '../constants/roles';
 import { saudacao } from '../utils/iniciais';
 import MetricsGrid from '../components/MetricsGrid';
@@ -10,19 +10,20 @@ import MatchCard from '../components/MatchCard';
 import { ConversationsWidget, RecentActivityWidget } from '../components/Widgets';
 
 export default function Dashboard() {
-  const { currentUser } = useAuth();
+  const { currentUser, users } = useAuth();
+  const oportunidadesReais = gerarCompatibilidades(currentUser, users);
   const [filtroAtivo, setFiltroAtivo] = useState('Todos');
   const config = roleConfig(currentUser?.role);
 
   // Categorias geradas a partir dos dados, em vez de lista fixa (RF05)
   const categorias = useMemo(
-    () => ['Todos', ...new Set(OPORTUNIDADES_MATCH.map((o) => o.categoriaFiltro))],
-    []
+    () => ['Todos', ...new Set(oportunidadesReais.map((o) => o.categoriaFiltro))],
+    [oportunidadesReais]
   );
   const oportunidades =
     filtroAtivo === 'Todos'
-      ? OPORTUNIDADES_MATCH
-      : OPORTUNIDADES_MATCH.filter((o) => o.categoriaFiltro === filtroAtivo);
+      ? oportunidadesReais
+      : oportunidadesReais.filter((o) => o.categoriaFiltro === filtroAtivo);
 
   const primeiroNome = currentUser?.nome?.split(' ')[0] ?? '';
 
@@ -78,7 +79,7 @@ export default function Dashboard() {
           ))}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 lg:gap-6">
           {oportunidades.map((item) => (
             <MatchCard key={item.id} oportunidade={item} />
           ))}

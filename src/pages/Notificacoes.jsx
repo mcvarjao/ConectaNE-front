@@ -1,7 +1,5 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Bell, Handshake, Sparkles, MessageSquare, CheckCheck } from 'lucide-react';
-import Sidebar from '../components/Sidebar';
-import Header from '../components/Header';
 
 export default function Notificacoes() {
   const [notificacoes, setNotificacoes] = useState([
@@ -48,10 +46,10 @@ export default function Notificacoes() {
 
   return (
     <div className="min-h-screen bg-[#FAF6F0] flex flex-col md:flex-row font-sans text-slate-800">
-      <Sidebar />
+      
 
       <main className="flex-1 p-4 md:p-8 overflow-y-auto">
-        <Header />
+        
 
         <div className="max-w-3xl">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">

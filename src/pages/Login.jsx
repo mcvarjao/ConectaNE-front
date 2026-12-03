@@ -1,32 +1,39 @@
-import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { Mail, Lock, ArrowRight, AlertCircle } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import AuthShell from '../components/AuthShell';
-import CampoTexto from '../components/CampoTexto';
+import { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { Mail, Lock, ArrowRight, AlertCircle } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import AuthShell from "../components/AuthShell";
+import CampoTexto from "../components/CampoTexto";
 
 export default function Login() {
   const navigate = useNavigate();
   const { login } = useAuth();
-  const [formData, setFormData] = useState({ email: '', senha: '' });
-  const [erro, setErro] = useState('');
+  const [formData, setFormData] = useState({ email: "", senha: "" });
+  const [erro, setErro] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setErro('');
+    setErro("");
+
     try {
-      login(formData.email, formData.senha); // quando o backend existir: await api.post('/auth/login')
-      navigate('/painel');
+      await login(formData.email, formData.senha);
+      navigate("/dashboard");
     } catch (err) {
       setErro(err.message);
     }
   };
 
   return (
-    <AuthShell titulo="Entrar no ConectaNE" subtitulo="Conecte-se a startups, investidores e mentores do Nordeste.">
+    <AuthShell
+      titulo="Entrar no ConectaNE"
+      subtitulo="Conecte-se a startups, investidores e mentores do Nordeste."
+    >
       <form className="space-y-5" onSubmit={handleSubmit}>
         {erro && (
-          <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2 text-xs text-red-700">
+          <div
+            role="alert"
+            className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2 text-xs text-red-700"
+          >
             <AlertCircle size={16} className="shrink-0" aria-hidden="true" />
             <span>{erro}</span>
           </div>
@@ -55,7 +62,10 @@ export default function Login() {
         />
 
         <div className="text-right text-sm">
-          <Link to="/forgot-password" className="font-medium text-accent-600 hover:text-accent-700">
+          <Link
+            to="/forgot-password"
+            className="font-medium text-accent-600 hover:text-accent-700"
+          >
             Esqueci minha senha
           </Link>
         </div>
@@ -70,8 +80,11 @@ export default function Login() {
       </form>
 
       <p className="mt-6 text-center text-sm text-slate-600">
-        Ainda não tem conta?{' '}
-        <Link to="/register" className="font-semibold text-accent-600 hover:text-accent-700">
+        Ainda não tem conta?{" "}
+        <Link
+          to="/register"
+          className="font-semibold text-accent-600 hover:text-accent-700"
+        >
           Criar conta
         </Link>
       </p>

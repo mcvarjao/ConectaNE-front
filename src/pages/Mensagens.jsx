@@ -1,14 +1,16 @@
+﻿import { converterPerfis } from '../utils/perfisReais';
+import { useAuth } from '../context/AuthContext';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, MessageSquare, Send } from 'lucide-react';
 import { useConexoes } from '../context/ConexoesContext';
 import { useMensagens } from '../context/MensagensContext';
-import { PERFIS_MOCK, TIPOS } from '../constants/perfis';
+import { TIPOS } from '../constants/perfis';
 import { formatarDataHora, tempoRelativo } from '../utils/formatadores';
 import AvatarIniciais from '../components/AvatarIniciais';
 
 const MAX = 1000;
-const buscarPerfil = (id) => PERFIS_MOCK.find((p) => p.id === id);
+
 
 function Conversa({ perfil, onVoltar }) {
   const { conversas, enviar } = useMensagens();
@@ -97,6 +99,9 @@ function Conversa({ perfil, onVoltar }) {
 }
 
 export default function Mensagens() {
+  const { users: usuariosReais } = useAuth();
+  const perfis = converterPerfis(usuariosReais);
+  const buscarPerfil = (id) => perfis.find(p => p.id === String(id));
   const { conectados } = useConexoes();
   const { conversas, naoLidasDe, marcarComoLida } = useMensagens();
   const [params, setParams] = useSearchParams();

@@ -1,63 +1,71 @@
+
 import { createContext, useContext, useState, useEffect } from 'react';
-import { USUARIOS_INICIAIS } from '../constants/data';
+import { api } from '../services/api';
 
 const AuthContext = createContext();
+const CHAVE = '@ConectaNE:currentUser:api';
+
+function normalizarUsuario(usuario) {
+  const { senha: _senha, ...dados } = usuario;
+
+  return {
+    ...dados,
+    id: String(dados.id),
+    avatar: dados.foto || '',
+  };
+}
 
 export function AuthProvider({ children }) {
-  // Inicialização com tolerância a recargas de página
-  const [users, setUsers] = useState(() => {
-    const saved = localStorage.getItem('@ConectaNE:users');
-    return saved ? JSON.parse(saved) : USUARIOS_INICIAIS;
-  });
+  const [users, setUsers] = useState([]);
 
   const [currentUser, setCurrentUser] = useState(() => {
-    const saved = localStorage.getItem('@ConectaNE:currentUser');
-    return saved ? JSON.parse(saved) : null;
+    try {
+      return JSON.parse(localStorage.getItem(CHAVE));
+    } catch {
+      return null;
+    }
   });
 
+  const carregarUsuarios = async () => {
+    const dados = await api.listarPerfis();
+    setUsers(dados.map(normalizarUsuario));
+  };
+
   useEffect(() => {
-    localStorage.setItem('@ConectaNE:users', JSON.stringify(users));
-  }, [users]);
+    localStorage.removeItem('@ConectaNE:users');
+    localStorage.removeItem('@ConectaNE:currentUser');
+    carregarUsuarios().catch(console.error);
+  }, []);
 
   useEffect(() => {
     if (currentUser) {
-      localStorage.setItem('@ConectaNE:currentUser', JSON.stringify(currentUser));
+      localStorage.setItem(CHAVE, JSON.stringify(currentUser));
     } else {
-      localStorage.removeItem('@ConectaNE:currentUser');
+      localStorage.removeItem(CHAVE);
     }
   }, [currentUser]);
 
-  // Regra de Autenticação (RF01)
-  const login = (email, senha) => {
-    const user = users.find(
-      (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.senha === senha
-    );
-    if (!user) {
-      throw new Error('Credenciais inválidas. Verifique o seu e-mail e palavra-passe.');
-    }
-    setCurrentUser(user);
-    return user;
+  const login = async (email, senha) => {
+    const dados = await api.login(email.trim().toLowerCase(), senha);
+    const usuario = normalizarUsuario(dados);
+
+    setCurrentUser(usuario);
+    return usuario;
   };
 
-  // Regra de Registo de Novo Utilizador (Startup, Investidor ou Mentor)
-  const register = (dadosFormulario) => {
-    const existe = users.some(
-      (u) => u.email.toLowerCase() === dadosFormulario.email.trim().toLowerCase()
-    );
-    if (existe) {
-      throw new Error('Já existe uma conta cadastrada com este endereço de e-mail.');
-    }
-
-    const novoUtilizador = {
+  const register = async (dadosFormulario) => {
+    const dados = await api.register({
       ...dadosFormulario,
-      id: `usr-${Date.now()}`,
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
-      percentualPerfil: 70
-    };
+      email: dadosFormulario.email.trim().toLowerCase(),
+      percentualPerfil: 70,
+    });
 
-    setUsers((prev) => [...prev, novoUtilizador]);
-    setCurrentUser(novoUtilizador);
-    return novoUtilizador;
+    const usuario = normalizarUsuario(dados);
+
+    setCurrentUser(usuario);
+    setUsers((prev) => [...prev, usuario]);
+
+    return usuario;
   };
 
   const logout = () => {
@@ -65,17 +73,20 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ users, currentUser, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ users, currentUser, login, register, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const context = useContext(AuthContext);
+
   if (!context) {
     throw new Error('useAuth deve ser utilizado dentro de um AuthProvider');
   }
+
   return context;
 }

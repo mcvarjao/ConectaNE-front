@@ -1,6 +1,8 @@
+import { useNavigate } from 'react-router-dom';
 import { Check, ChevronRight } from 'lucide-react';
 
 export default function MatchCard({ oportunidade }) {
+  const navigate = useNavigate();
   return (
     <article className="border border-slate-200 rounded-2xl p-5 flex flex-col justify-between hover:shadow-md transition-shadow bg-white">
       <div>
@@ -48,7 +50,7 @@ export default function MatchCard({ oportunidade }) {
       </div>
 
       {/* Abertura de perfil (RF03 / RF06) */}
-      <button className="w-full flex items-center justify-center gap-1 py-2 border border-slate-200 hover:border-primary-600 hover:text-primary-600 rounded-xl text-xs font-semibold text-slate-700 transition-colors">
+      <button onClick={() => navigate(`/descobrir?tipo=TODOS&perfil=${oportunidade.id}`)} className="w-full flex items-center justify-center gap-1 py-2 border border-slate-200 hover:border-primary-600 hover:text-primary-600 rounded-xl text-xs font-semibold text-slate-700 transition-colors">
         Ver perfil
         <ChevronRight size={14} aria-hidden="true" />
       </button>

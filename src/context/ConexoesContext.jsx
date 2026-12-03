@@ -1,81 +1,128 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { useAuth } from './AuthContext';
-import { CONEXOES_SEED } from '../constants/conexoes';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useCallback,
+} from "react";
+import { useAuth } from "./AuthContext";
+import { api } from "../services/api";
 
 const ConexoesContext = createContext();
-const CHAVE = '@ConectaNE:conexoes:v2';
 
-const agora = () => new Date().toISOString();
-
-/** Converte o seed em { enviadas: { [perfilId]: {status, em, mensagem?} }, recebidas: {...} } */
-function criarRegistroInicial(role) {
-  const seed = CONEXOES_SEED[role] ?? { recebidas: [], enviadas: [] };
-  const converter = (lista) =>
-    Object.fromEntries(
-      lista.map(({ perfilId, horasAtras, ...resto }) => [
-        perfilId,
-        { ...resto, em: new Date(Date.now() - horasAtras * 3600 * 1000).toISOString() },
-      ])
-    );
-  return { enviadas: converter(seed.enviadas), recebidas: converter(seed.recebidas) };
-}
-
-/**
- * Conexões do usuário logado (RF06): interesses enviados e recebidos.
- * Mock em localStorage. Com o backend: /conexoes (GET, POST, PATCH, DELETE).
- */
 export function ConexoesProvider({ children }) {
   const { currentUser } = useAuth();
-  const [todas, setTodas] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(CHAVE)) ?? {};
-    } catch {
-      return {};
-    }
-  });
+  const usuarioId = currentUser?.id;
+  const [lista, setLista] = useState([]);
+
+  const carregar = useCallback(async () => {
+    if (!usuarioId) return;
+
+    const dados = await api.listarConexoes(usuarioId);
+    setLista(dados);
+  }, [usuarioId]);
 
   useEffect(() => {
-    localStorage.setItem(CHAVE, JSON.stringify(todas));
-  }, [todas]);
+    setLista([]);
+    if (!usuarioId) return;
 
-  const usuarioId = currentUser?.id;
-  const role = currentUser?.role;
-  const inicial = useMemo(() => criarRegistroInicial(role), [role]);
-  const registro = todas[usuarioId] ?? inicial;
+    carregar().catch(console.error);
 
-  const alterar = (fn) =>
-    setTodas((prev) => ({ ...prev, [usuarioId]: fn(prev[usuarioId] ?? inicial) }));
+    const timer = setInterval(() => {
+      carregar().catch(console.error);
+    }, 5000);
 
-  const solicitar = (perfilId) =>
-    alterar((r) => ({ ...r, enviadas: { ...r.enviadas, [perfilId]: { status: 'PENDENTE', em: agora() } } }));
+    return () => clearInterval(timer);
+  }, [usuarioId, carregar]);
 
-const cancelar = (perfilId) =>
-  alterar((r) => ({
-    ...r,
-    enviadas: Object.fromEntries(Object.entries(r.enviadas).filter(([id]) => id !== perfilId)),
-  }));
+  const registro = useMemo(() => {
+    const enviadas = {};
+    const recebidas = {};
 
-  const responder = (perfilId, status) =>
-    alterar((r) => ({
-      ...r,
-      recebidas: { ...r.recebidas, [perfilId]: { ...r.recebidas[perfilId], status, respondidaEm: agora() } },
-    }));
+    lista.forEach((c) => {
+      const enviada = String(c.solicitante.id) === String(usuarioId);
+
+      const perfilId = String(enviada ? c.destinatario.id : c.solicitante.id);
+
+      const destino = enviada ? enviadas : recebidas;
+
+      destino[perfilId] = {
+        id: c.id,
+        status: c.status,
+        em: c.criadoEm,
+        mensagem: c.mensagem,
+      };
+    });
+
+    return { enviadas, recebidas };
+  }, [lista, usuarioId]);
+
+  const solicitar = async (perfilId) => {
+    try {
+      await api.solicitarConexao(Number(usuarioId), Number(perfilId));
+      await carregar();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const responder = async (perfilId, status) => {
+    try {
+      const conexao = registro.recebidas[perfilId];
+      if (!conexao) return;
+
+      await api.atualizarStatusConexao(conexao.id, status);
+      await carregar();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const cancelar = async (perfilId) => {
+    try {
+      const conexao = registro.enviadas[perfilId];
+      if (!conexao) return;
+
+      await api.atualizarStatusConexao(conexao.id, "RECUSADA");
+      await carregar();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
 
   const conectados = useMemo(() => {
     const mapa = new Map();
-    Object.entries(registro.enviadas).forEach(([id, c]) => c.status === 'ACEITA' && mapa.set(id, c.respondidaEm ?? c.em));
-    Object.entries(registro.recebidas).forEach(([id, c]) => c.status === 'ACEITA' && mapa.set(id, c.respondidaEm ?? c.em));
-    return [...mapa.entries()].map(([perfilId, em]) => ({ perfilId, em }));
+
+    Object.entries(registro.enviadas).forEach(([id, c]) => {
+      if (c.status === "ACEITA") mapa.set(id, c.em);
+    });
+
+    Object.entries(registro.recebidas).forEach(([id, c]) => {
+      if (c.status === "ACEITA") mapa.set(id, c.em);
+    });
+
+    return [...mapa.entries()].map(([perfilId, em]) => ({
+      perfilId,
+      em,
+    }));
   }, [registro]);
 
-  const pendentesRecebidas = Object.values(registro.recebidas).filter((c) => c.status === 'PENDENTE').length;
+  const pendentesRecebidas = Object.values(registro.recebidas).filter(
+    (c) => c.status === "PENDENTE",
+  ).length;
 
-  /** CONECTADO | ENVIADA | RECEBIDA | RECUSADA | null (situação do usuário logado com esse perfil) */
   const statusCom = (perfilId) => {
-    if (conectados.some((c) => c.perfilId === perfilId)) return 'CONECTADO';
-    if (registro.enviadas[perfilId]?.status === 'PENDENTE') return 'ENVIADA';
-    if (registro.recebidas[perfilId]?.status === 'PENDENTE') return 'RECEBIDA';
-    if (registro.enviadas[perfilId]?.status === 'RECUSADA') return 'RECUSADA';
+    perfilId = String(perfilId);
+
+    if (conectados.some((c) => c.perfilId === perfilId)) return "CONECTADO";
+
+    if (registro.enviadas[perfilId]?.status === "PENDENTE") return "ENVIADA";
+
+    if (registro.recebidas[perfilId]?.status === "PENDENTE") return "RECEBIDA";
+
+    if (registro.enviadas[perfilId]?.status === "RECUSADA") return "RECUSADA";
+
     return null;
   };
 
@@ -97,9 +144,10 @@ const cancelar = (perfilId) =>
   );
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export function useConexoes() {
   const context = useContext(ConexoesContext);
-  if (!context) throw new Error('useConexoes deve ser utilizado dentro de um ConexoesProvider');
+
+  if (!context) throw new Error("ConexoesProvider não encontrado");
+
   return context;
 }

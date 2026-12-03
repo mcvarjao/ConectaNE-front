@@ -1,14 +1,14 @@
-import { NavLink, useNavigate } from 'react-router-dom';
-import { 
-  LayoutGrid, 
-  Compass, 
-  Sparkles, 
-  UserPlus, 
-  MessageSquare, 
-  LogOut 
-} from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import Logo from './Logo'; // Mantendo o componente de logo que você já tem na pasta components
+import { NavLink, useNavigate } from "react-router-dom";
+import {
+  LayoutGrid,
+  Compass,
+  Sparkles,
+  UserPlus,
+  MessageSquare,
+  LogOut,
+} from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import Logo from "./Logo"; // Mantendo o componente de logo que você já tem na pasta components
 
 export default function Sidebar() {
   const { logout } = useAuth();
@@ -16,19 +16,19 @@ export default function Sidebar() {
 
   const handleLogout = () => {
     logout();
-    navigate('/login');
+    navigate("/login");
   };
 
   // Estilo padrão para os links de navegação
   const linkClass = ({ isActive }) =>
     `flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
       isActive
-        ? 'bg-slate-100 text-[#0F294A] font-semibold'
-        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+        ? "bg-slate-100 text-[#0F294A] font-semibold"
+        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
     }`;
 
   return (
-    <aside className="w-full md:w-64 bg-white border-r border-slate-200 p-5 flex flex-col justify-between shrink-0">
+    <aside className="w-full lg:w-64 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 p-5 flex flex-col justify-between shrink-0">
       <div>
         {/* Logotipo ConectaNE */}
         <div className="mb-8 px-2">

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Bell, Settings } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -5,6 +6,12 @@ import { useAuth } from '../context/AuthContext';
 export default function Header() {
   const { currentUser } = useAuth();
   const navigate = useNavigate();
+  const [busca, setBusca] = useState("");
+
+  const pesquisar = (e) => {
+    e.preventDefault();
+    navigate(`/descobrir?tipo=TODOS&q=${encodeURIComponent(busca.trim())}`);
+  };
 
   // Gera as iniciais do usuário (ex: Roberto Mendes -> RM)
   const obterIniciais = (nome) => {
@@ -20,14 +27,16 @@ export default function Header() {
   return (
     <header className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-8">
       {/* Barra de Pesquisa Global */}
-      <div className="relative w-full sm:w-96">
+      <form onSubmit={pesquisar} className="relative w-full sm:w-96">
         <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
         <input
           type="text"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
           placeholder="Buscar startup, setor ou cidade"
           className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-full text-sm outline-none shadow-sm focus:border-[#0F294A] transition-all"
         />
-      </div>
+      </form>
 
       {/* Ícones Interativos do Topo: Notificações, Configurações e Meu Perfil */}
       <div className="flex items-center gap-3 self-end sm:self-auto">
