@@ -1,14 +1,18 @@
+﻿import { converterPerfis } from '../utils/perfisReais';
+import { useAuth } from '../context/AuthContext';
 import { Link } from 'react-router-dom';
 import { useMensagens } from '../context/MensagensContext';
-import { PERFIS_MOCK } from '../constants/perfis';
+
 import { tempoRelativo } from '../utils/formatadores';
 import AvatarIniciais from './AvatarIniciais';
 
 export function ConversationsWidget() {
+  const { users } = useAuth();
+  const perfis = converterPerfis(users);
   const { conversas, naoLidasDe } = useMensagens();
 
   const recentes = Object.entries(conversas)
-    .map(([id, msgs]) => ({ perfil: PERFIS_MOCK.find((p) => p.id === id), ultima: msgs.at(-1) }))
+    .map(([id, msgs]) => ({ perfil: perfis.find((p) => p.id === id), ultima: msgs.at(-1) }))
     .filter((c) => c.perfil && c.ultima)
     .sort((a, b) => new Date(b.ultima.em) - new Date(a.ultima.em))
     .slice(0, 3);

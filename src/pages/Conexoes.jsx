@@ -1,12 +1,14 @@
+﻿import { converterPerfis } from '../utils/perfisReais';
+import { useAuth } from '../context/AuthContext';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Check, X, MessageSquare, Inbox } from 'lucide-react';
 import { useConexoes } from '../context/ConexoesContext';
-import { PERFIS_MOCK } from '../constants/perfis';
+
 import ConexaoItem from '../components/ConexaoItem';
 import PerfilDetalhe from '../components/PerfilDetalhe';
 
-const buscarPerfil = (id) => PERFIS_MOCK.find((p) => p.id === id);
+
 
 const botaoSecundario =
   'flex items-center justify-center gap-1.5 py-2 px-3 border border-slate-200 hover:border-primary-600 hover:text-primary-600 rounded-xl text-xs font-semibold text-slate-700 transition-colors';
@@ -29,6 +31,9 @@ const linkDescobrir = (
 );
 
 export default function Conexoes() {
+  const { users: usuariosReais } = useAuth();
+  const perfis = converterPerfis(usuariosReais);
+  const buscarPerfil = (id) => perfis.find(p => p.id === String(id));
   const { enviadas, recebidas, conectados, pendentesRecebidas, cancelar, responder } = useConexoes();
   const [params, setParams] = useSearchParams();
   const [perfilAbertoId, setPerfilAbertoId] = useState(null);

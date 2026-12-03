@@ -1,81 +1,121 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { useAuth } from './AuthContext';
-import { MENSAGENS_SEED } from '../constants/mensagens';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import { useAuth } from "./AuthContext";
+import { useConexoes } from "./ConexoesContext";
+import { api } from "../services/api";
 
 const MensagensContext = createContext();
-const CHAVE = '@ConectaNE:mensagens:v1';
 
-/** { [perfilId]: [{ id, de, texto, em, lida }] } a partir do seed do tipo de conta. */
-function criarInicial(role) {
-  const seed = MENSAGENS_SEED[role] ?? {};
-  return Object.fromEntries(
-    Object.entries(seed).map(([perfilId, msgs]) => [
-      perfilId,
-      msgs.map(({ horasAtras, ...msg }, i) => ({
-        id: `seed-${perfilId}-${i}`,
-        ...msg,
-        em: new Date(Date.now() - horasAtras * 3600 * 1000).toISOString(),
-      })),
-    ])
-  );
-}
+const naoLida = (m) => m.de === "outro" && !m.lida;
 
-const naoLida = (m) => m.de === 'outro' && !m.lida;
-
-/**
- * Mensagens entre usuários conectados. Mock em localStorage, por usuário.
- * Com o backend: GET /conversas, GET/POST /conversas/:perfilId/mensagens (idealmente WebSocket para tempo real).
- */
 export function MensagensProvider({ children }) {
   const { currentUser } = useAuth();
-  const [todas, setTodas] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(CHAVE)) ?? {};
-    } catch {
-      return {};
-    }
-  });
-
-  useEffect(() => {
-    localStorage.setItem(CHAVE, JSON.stringify(todas));
-  }, [todas]);
+  const { conectados } = useConexoes();
 
   const usuarioId = currentUser?.id;
-  const role = currentUser?.role;
-  const inicial = useMemo(() => criarInicial(role), [role]);
-  const conversas = todas[usuarioId] ?? inicial;
+  const [conversas, setConversas] = useState({});
 
-  const enviar = (perfilId, texto) =>
-    setTodas((prev) => {
-      const atual = prev[usuarioId] ?? inicial;
-      const nova = { id: `m-${Date.now()}`, de: 'eu', texto, em: new Date().toISOString(), lida: true };
-      return { ...prev, [usuarioId]: { ...atual, [perfilId]: [...(atual[perfilId] ?? []), nova] } };
-    });
+  const ids = conectados
+    .map((c) => c.perfilId)
+    .sort()
+    .join(",");
+
+  const carregar = useCallback(async () => {
+    if (!usuarioId || !ids) {
+      setConversas({});
+      return;
+    }
+
+    const registros = await Promise.all(
+      ids.split(",").map(async (perfilId) => {
+        const dados = await api.buscarConversa(usuarioId, perfilId);
+
+        const mensagens = dados.map((m) => ({
+          id: m.id,
+          de: String(m.remetente.id) === String(usuarioId) ? "eu" : "outro",
+          texto: m.texto,
+          em: m.enviadaEm,
+          lida: m.lida,
+        }));
+
+        return [perfilId, mensagens];
+      }),
+    );
+
+    setConversas(Object.fromEntries(registros));
+  }, [usuarioId, ids]);
+
+  useEffect(() => {
+    setConversas({});
+    carregar().catch(console.error);
+
+    const timer = setInterval(() => {
+      carregar().catch(console.error);
+    }, 3000);
+
+    return () => clearInterval(timer);
+  }, [carregar]);
+
+  const enviar = async (perfilId, texto) => {
+    try {
+      await api.enviarMensagem(Number(usuarioId), Number(perfilId), texto);
+
+      await carregar();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
 
   const marcarComoLida = useCallback(
-    (perfilId) =>
-      setTodas((prev) => {
-        const atual = prev[usuarioId] ?? inicial;
-        const msgs = atual[perfilId];
-        if (!msgs?.some(naoLida)) return prev;
-        return { ...prev, [usuarioId]: { ...atual, [perfilId]: msgs.map((m) => ({ ...m, lida: true })) } };
-      }),
-    [usuarioId, inicial]
+    async (perfilId) => {
+      try {
+        const mensagens = conversas[perfilId] || [];
+        const pendentes = mensagens.filter(naoLida);
+
+        if (!pendentes.length) return;
+
+        await Promise.all(pendentes.map((m) => api.marcarMensagemLida(m.id)));
+
+        await carregar();
+      } catch (err) {
+        console.error(err);
+      }
+    },
+    [conversas, carregar],
   );
 
-  const naoLidasDe = (perfilId) => (conversas[perfilId] ?? []).filter(naoLida).length;
-  const naoLidasTotal = Object.values(conversas).reduce((soma, msgs) => soma + msgs.filter(naoLida).length, 0);
+  const naoLidasDe = (perfilId) =>
+    (conversas[perfilId] || []).filter(naoLida).length;
+
+  const naoLidasTotal = Object.values(conversas).reduce(
+    (total, msgs) => total + msgs.filter(naoLida).length,
+    0,
+  );
 
   return (
-    <MensagensContext.Provider value={{ conversas, enviar, marcarComoLida, naoLidasDe, naoLidasTotal }}>
+    <MensagensContext.Provider
+      value={{
+        conversas,
+        enviar,
+        marcarComoLida,
+        naoLidasDe,
+        naoLidasTotal,
+      }}
+    >
       {children}
     </MensagensContext.Provider>
   );
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export function useMensagens() {
   const context = useContext(MensagensContext);
-  if (!context) throw new Error('useMensagens deve ser utilizado dentro de um MensagensProvider');
+
+  if (!context) throw new Error("MensagensProvider não encontrado");
+
   return context;
 }

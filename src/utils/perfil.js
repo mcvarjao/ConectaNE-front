@@ -1,4 +1,4 @@
-/** Campos que contam para o percentual de preenchimento do perfil (RF02). */
+﻿/** Campos que contam para o percentual de preenchimento do perfil (RF02). */
 const CAMPOS = {
   COMUM: ['nomeEntidade', 'cidade', 'estado', 'descricao', 'setores', 'estagios'],
   STARTUP: ['valorBuscado', 'site'],
@@ -39,10 +39,10 @@ const numero = (v) => (v === '' || v == null ? '' : Number(v));
 export function paraSalvar(draft) {
   return {
     ...draft,
-    nomeEntidade: draft.nomeEntidade.trim(),
-    descricao: draft.descricao.trim(),
-    cidade: draft.cidade.trim(),
-    site: draft.site.trim(),
+    nomeEntidade: (draft.nomeEntidade ?? "").trim(),
+    descricao: (draft.descricao ?? "").trim(),
+    cidade: (draft.cidade ?? "").trim(),
+    site: (draft.site ?? "").trim(),
     valorBuscado: numero(draft.valorBuscado),
     ticketMin: numero(draft.ticketMin),
     ticketMax: numero(draft.ticketMax),

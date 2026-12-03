@@ -1,31 +1,29 @@
-import { useState } from 'react';
-import { Sparkles, Check, MapPin, Handshake, ChevronRight } from 'lucide-react';
-import Sidebar from '../components/Sidebar';
-import Header from '../components/Header';
-import { OPORTUNIDADES_MATCH } from '../constants/data';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from "../context/AuthContext";
+import { useState } from "react";
+import { Sparkles, Check, MapPin, Handshake, ChevronRight } from "lucide-react";
+import { gerarCompatibilidades } from "../utils/compatibilidades";
+import { useConexoes } from "../context/ConexoesContext";
 
 export default function Compatibilidades() {
-  const [filtroScore, setFiltroScore] = useState('TODOS'); // 'TODOS' | 'ALTA' (>85%)
-  const [interessesEnviados, setInteressesEnviados] = useState([]);
+  const navigate = useNavigate();
+  const { currentUser, users } = useAuth();
+  const oportunidadesReais = gerarCompatibilidades(currentUser, users);
+  const [filtroScore, setFiltroScore] = useState("TODOS"); // 'TODOS' | 'ALTA' (>85%)
+  const { solicitar, statusCom } = useConexoes();
 
-  const listaFiltrada = OPORTUNIDADES_MATCH.filter((item) => {
-    if (filtroScore === 'ALTA') return item.match >= 85;
+  const listaFiltrada = oportunidadesReais.filter((item) => {
+    if (filtroScore === "ALTA") return item.match >= 85;
     return true;
   });
 
-  const handleInteresse = (id) => {
-    if (!interessesEnviados.includes(id)) {
-      setInteressesEnviados([...interessesEnviados, id]);
-    }
+  const handleInteresse = async (id) => {
+    await solicitar(id);
   };
 
   return (
     <div className="min-h-screen bg-[#FAF6F0] flex flex-col md:flex-row font-sans text-slate-800">
-      <Sidebar />
-
       <main className="flex-1 p-4 md:p-8 overflow-y-auto">
-        <Header />
-
         {/* Cabeçalho da Página */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
@@ -38,24 +36,29 @@ export default function Compatibilidades() {
               </span>
             </div>
             <p className="text-sm text-slate-500 mt-1">
-              Conexões calculadas automaticamente com base no seu perfil, setor, estágio e localização no Nordeste.
+              Conexões calculadas automaticamente com base no seu perfil, setor,
+              estágio e localização no Nordeste.
             </p>
           </div>
 
           {/* Filtro de Afinidade */}
           <div className="flex bg-white p-1 rounded-xl border border-slate-200 self-start">
             <button
-              onClick={() => setFiltroScore('TODOS')}
+              onClick={() => setFiltroScore("TODOS")}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                filtroScore === 'TODOS' ? 'bg-[#0F294A] text-white' : 'text-slate-600 hover:bg-slate-50'
+                filtroScore === "TODOS"
+                  ? "bg-[#0F294A] text-white"
+                  : "text-slate-600 hover:bg-slate-50"
               }`}
             >
-              Todas ({OPORTUNIDADES_MATCH.length})
+              Todas ({oportunidadesReais.length})
             </button>
             <button
-              onClick={() => setFiltroScore('ALTA')}
+              onClick={() => setFiltroScore("ALTA")}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                filtroScore === 'ALTA' ? 'bg-[#0F294A] text-white' : 'text-slate-600 hover:bg-slate-50'
+                filtroScore === "ALTA"
+                  ? "bg-[#0F294A] text-white"
+                  : "text-slate-600 hover:bg-slate-50"
               }`}
             >
               Alta afinidade (+85%)
@@ -65,8 +68,13 @@ export default function Compatibilidades() {
 
         {/* Lista de Cards de Compatibilidade */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {listaFiltrada.map((item) => {
-            const jaDemonstrou = interessesEnviados.includes(item.id);
+          {listaFiltrada.length === 0 && (
+      <div className="col-span-full bg-white border border-slate-200 rounded-2xl p-10 text-center text-sm text-slate-500">
+        Nenhuma compatibilidade encontrada para este filtro.
+      </div>
+    )}
+    {listaFiltrada.map((item) => {
+            const jaDemonstrou = Boolean(statusCom(item.id));
 
             return (
               <article
@@ -82,8 +90,12 @@ export default function Compatibilidades() {
                         className="w-12 h-12 rounded-xl object-cover border border-slate-100"
                       />
                       <div>
-                        <h3 className="font-bold text-base text-[#0F294A]">{item.nome}</h3>
-                        <p className="text-xs text-slate-500">{item.responsavel}</p>
+                        <h3 className="font-bold text-base text-[#0F294A]">
+                          {item.nome}
+                        </h3>
+                        <p className="text-xs text-slate-500">
+                          {item.responsavel}
+                        </p>
                       </div>
                     </div>
 
@@ -119,7 +131,10 @@ export default function Compatibilidades() {
                     </span>
                     <div className="flex flex-wrap gap-3">
                       {item.motivos.map((motivo, idx) => (
-                        <span key={idx} className="flex items-center gap-1.5 text-xs font-medium text-slate-700">
+                        <span
+                          key={idx}
+                          className="flex items-center gap-1.5 text-xs font-medium text-slate-700"
+                        >
                           <Check size={14} className="text-emerald-600" />
                           {motivo}
                         </span>
@@ -130,7 +145,7 @@ export default function Compatibilidades() {
 
                 {/* Botões de Ação */}
                 <div className="grid grid-cols-2 gap-3 pt-2">
-                  <button className="flex items-center justify-center gap-1.5 py-2.5 border border-slate-200 hover:bg-slate-50 rounded-xl text-xs font-semibold text-slate-700 transition-colors">
+                  <button onClick={() => navigate(`/descobrir?tipo=TODOS&perfil=${item.id}`)} className="flex items-center justify-center gap-1.5 py-2.5 border border-slate-200 hover:bg-slate-50 rounded-xl text-xs font-semibold text-slate-700 transition-colors">
                     Ver perfil
                     <ChevronRight size={15} />
                   </button>
@@ -140,12 +155,12 @@ export default function Compatibilidades() {
                     disabled={jaDemonstrou}
                     className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
                       jaDemonstrou
-                        ? 'bg-emerald-600 text-white cursor-default'
-                        : 'bg-[#C85A17] hover:bg-[#b04d12] text-white shadow-sm'
+                        ? "bg-emerald-600 text-white cursor-default"
+                        : "bg-[#C85A17] hover:bg-[#b04d12] text-white shadow-sm"
                     }`}
                   >
                     <Handshake size={15} />
-                    {jaDemonstrou ? 'Interesse enviado' : 'Tenho interesse'}
+                    {jaDemonstrou ? "Interesse enviado" : "Tenho interesse"}
                   </button>
                 </div>
               </article>

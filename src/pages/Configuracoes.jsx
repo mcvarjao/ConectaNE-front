@@ -1,7 +1,5 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Lock, ShieldCheck, Bell, CheckCircle2 } from 'lucide-react';
-import Sidebar from '../components/Sidebar';
-import Header from '../components/Header';
 import { useAuth } from '../context/AuthContext';
 
 export default function Configuracoes() {
@@ -23,10 +21,10 @@ export default function Configuracoes() {
 
   return (
     <div className="min-h-screen bg-[#FAF6F0] flex flex-col md:flex-row font-sans text-slate-800">
-      <Sidebar />
+      
 
       <main className="flex-1 p-4 md:p-8 overflow-y-auto">
-        <Header />
+        
 
         <div className="max-w-3xl">
           <div className="mb-6">
